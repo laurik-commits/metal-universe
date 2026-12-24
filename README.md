@@ -10,4 +10,4 @@ Every star is one article, every metal is a galaxy, and lines are citations.
 - Plain static files, no server and no tracking. To run it locally: `python3 -m http.server`.
 - The typeface is Saira, under the SIL Open Font License (`fonts/OFL.txt`).
 
-Made by Lauri Kollo with the help of AI, as an early experiment.
+Made by Lauri Kollo (TalTech) with the help of AI, as an early experiment.
