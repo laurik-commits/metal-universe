@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metal printing universe</title>
+<meta name="description" content="Every star is a research paper on 3D printing of metals. Fly through 60,000 of them and see who builds on whose work.">
+<meta name="theme-color" content="#07080a">
+<link rel="canonical" href="https://laurik-commits.github.io/metal-universe/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://laurik-commits.github.io/metal-universe/">
+<meta property="og:title" content="Metal printing universe">
+<meta property="og:description" content="Every star is a research paper on 3D printing of metals. Fly through 60,000 of them and see who builds on whose work.">
+<meta property="og:image" content="https://laurik-commits.github.io/metal-universe/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Galaxies of glowing stars on black. Each star is one research paper on 3D printing of metals.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face {font-family: 'Saira';font-style: normal;font-weight: 300 700;font-stretch: 75% 125%;font-display: swap;src: url(fonts/saira-latin-ext.woff2) format('woff2');unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face {font-family: 'Saira';font-style: normal;font-weight: 300 700;font-stretch: 75% 125%;font-display: swap;src: url(fonts/saira-latin.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+:root{color-scheme:dark;--bg:#07080a;--ink:#f1efe9;--mut:#a9a8a3;--line:#ffffff26;--glass:#111316e8;--up:#3fd9c4;--down:#ff7a59;--straw:#f5c451}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:400 16px/1.45 Saira,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
+:focus-visible{outline:2px solid var(--straw);outline-offset:2px}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels>*{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;text-shadow:0 0 8px #000,0 0 3px #000}
+.topic{opacity:0;font-stretch:115%;font-weight:500;font-size:14px;padding:12px 6px;transition:opacity .4s}
+.near{font-size:13px;color:var(--mut);max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.num{font-weight:700;font-size:14px;color:#111;background:var(--straw);min-width:24px;height:24px;line-height:24px;border-radius:12px;text-align:center;text-shadow:none!important}
+.ret{width:44px;height:44px;border:1px solid var(--ink);border-radius:50%;opacity:.8}
+header{position:fixed;left:16px;right:16px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+header::before{content:'';position:absolute;inset:-12px -16px -26px;background:linear-gradient(#07080ae0,#07080a00);z-index:-1}
+header>*{pointer-events:auto}
+h1{font-size:22px;line-height:1.1;font-weight:600;font-stretch:120%;margin:0}
+#count{font-size:14px;color:var(--mut);margin-top:3px}
+.round{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center}
+.round svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tools{display:flex;gap:8px}
+#dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(680px,100%);padding:0 12px 10px}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+#chips button{flex:none;border:1px solid var(--line);background:var(--glass);border-radius:22px;padding:0 15px;height:44px;font-size:15px}
+#ask{display:flex;gap:8px;align-items:center;background:var(--glass);border:1px solid #ffffff40;border-radius:28px;padding:5px 5px 5px 20px}
+#ask input{flex:1;background:none;border:0;outline:0;height:44px;font-size:17px}#ask input::placeholder{color:var(--mut)}
+#ask:focus-within{border-color:var(--straw)}
+#go{background:var(--straw);color:#16130a;border:0}
+#time{display:flex;align-items:center;gap:10px;padding:6px 4px 0 6px;font-size:15px}
+#time button{width:44px;height:40px;display:grid;place-items:center}#time svg{width:18px;height:18px;fill:currentColor}
+#time output{width:42px;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{flex:1;appearance:none;height:40px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--f,100%),#ffffff33 var(--f,100%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:var(--ink);border:0}
+input[type=range]::-moz-range-track{height:3px;background:#ffffff33}input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;background:var(--ink)}
+#panel{position:fixed;background:var(--glass);border:1px solid var(--line);display:flex;flex-direction:column;z-index:2}
+#panel>div{overflow-y:auto;padding:0 18px 18px;overscroll-behavior:contain;overflow-wrap:anywhere}
+#bar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0 18px!important;flex:none;overflow:visible!important}
+#bar span{color:var(--mut);font-size:14px}#bar button{width:44px;height:44px;display:grid;place-items:center}#bar svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round}
+#bar div{display:flex}
+h2{font-size:21px;line-height:1.2;font-weight:600;margin:0 0 6px}h3{font-size:16px;font-weight:600;margin:20px 0 6px}
+p{margin:0 0 10px}.mut{color:var(--mut);font-size:14px}a{color:var(--straw)}
+.fact{display:block;width:100%;padding:8px 0;border-bottom:1px solid var(--line)}
+.fact b{font-weight:500;display:flex;justify-content:space-between;gap:10px}.fact b i{font-style:normal;color:var(--mut);font-weight:400;font-size:14px;white-space:nowrap}
+.bal{display:flex;gap:2px;height:8px;margin-top:5px}.bal i{border-radius:2px}.u{background:var(--up)}.n{background:#8d8c88}.d{background:var(--down)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}.key button{min-height:44px}.key u{text-underline-offset:4px;text-decoration-color:#ffffff55}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.art{display:grid;grid-template-columns:30px 1fr;gap:4px;width:100%;padding:9px 0;border-bottom:1px solid var(--line);line-height:1.3}
+.art>i{font-style:normal;font-weight:600;color:var(--straw)}.art small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.q{border-bottom:1px solid var(--line);padding:9px 0;font-size:15px}.q em{font-style:normal;font-weight:600}.q em.up{color:var(--up)}.q em.down{color:var(--down)}
+.act{display:block;width:100%;min-height:46px;border-radius:23px;border:1px solid var(--straw);color:var(--straw);text-align:center;margin:12px 0;padding:8px 16px;font-weight:500}
+.act:disabled{opacity:.6}
+.yrs{display:flex;align-items:flex-end;gap:2px;height:64px;margin:8px 0 2px}.yrs i{flex:1;background:var(--c);min-height:1px;border-radius:2px 2px 0 0}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;transition:opacity .8s;color:var(--mut)}
+@media(max-width:859px){#panel{left:8px;right:8px;bottom:74px;height:47%;border-radius:20px}#panel.min{height:auto}#panel.min>div:not(#bar){display:none}#panel.min #bar{padding-bottom:6px!important}
+ body.open #chips,body.open #time{display:none}}
+@media(min-width:860px){#panel{right:16px;top:16px;bottom:16px;width:390px;border-radius:20px}#mini{display:none!important}body.open .tools{margin-right:406px}body.open #dock{left:calc(50% - 203px);width:min(680px,calc(100% - 420px))}h1{font-size:28px}}
+@media(max-height:480px){#chips{display:none}}
+.gal{opacity:0;font-stretch:115%;font-weight:600;font-size:15px;line-height:1.15;padding:6px;transition:opacity .4s;text-align:center}.gal small{display:block;font-weight:400;font-stretch:100%;font-size:13px;color:var(--ink);opacity:.8}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}.pick label{font-size:14px;color:var(--mut)}
+select{font:inherit;font-size:16px;color:var(--ink);background:#1b1d22;border:1px solid var(--line);border-radius:12px;height:46px;width:100%;padding:0 10px;margin-top:3px}
+.duo{display:grid;gap:3px;margin-top:6px}.duo i{display:block;height:6px;border-radius:3px;min-width:2px}
+.row{display:block;width:100%;padding:9px 0;border-bottom:1px solid var(--line)}.row b{font-weight:500}.row small{display:block;color:var(--mut);font-size:14px}
+.top{display:grid;grid-template-columns:1fr auto;gap:10px;width:100%;min-height:44px;align-items:center;border-bottom:1px solid var(--line)}.top small{color:var(--mut);font-size:14px}
+#cap{position:fixed;left:0;right:0;bottom:9%;padding:0 22px;text-align:center;pointer-events:none;animation:cap 1.4s .7s both;text-shadow:0 0 18px #000,0 0 6px #000}#cap b{display:block;font-size:clamp(26px,5vw,46px);line-height:1.08;font-weight:600;font-stretch:120%;max-width:22em;margin:0 auto}#cap span{display:block;font-size:17px;margin-top:8px}
+@keyframes cap{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){#cap{animation:none}}
+.touring #dock{opacity:0;pointer-events:none}#dock{transition:opacity .6s}#tour{border-color:var(--straw)!important;color:var(--straw)}
+#bytes{font-variant-numeric:tabular-nums}
+</style></head><body>
+<canvas id="gl" tabindex="0" role="application" aria-label="3D map of articles. Drag to turn, pinch or scroll to zoom, tap a star to open it."></canvas>
+<div id="labels"></div>
+<header><div><h1>Metal printing universe</h1><div id="count">Loading articles…</div></div>
+<div class="tools"><button class="round" id="home" aria-label="Show all galaxies"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M7.4 14.2C4 16.6 1.9 18.6 2.5 19.5c.8 1.200 6-1.300 11.500-5.300s8.500-7.900 7.500-9c-.700-.800-3.300.200-6.300 1.900"/></svg></button>
+<button class="round" id="info" aria-label="How to read this map"><svg viewBox="0 0 24 24"><path d="M12 11v6M12 7.2v.1"/><circle cx="12" cy="12" r="9.5"/></svg></button></div></header>
+<div id="dock"><div id="chips"></div>
+<form id="ask"><input id="q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Ask about a metal or a property" aria-label="Question"><button class="round" id="go" aria-label="Fly to the answer"><svg viewBox="0 0 24 24"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg></button></form>
+<div id="time"><button id="play" aria-label="Play the years"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><input id="yr" type="range" min="2005" max="2026" step="0.05" value="2026" aria-label="Show articles published up to this year"><output id="yo">2026</output></div></div>
+<section id="panel" hidden aria-label="Details"><div id="bar"><span id="crumb"></span><div><button id="mini" aria-label="Shrink or open the card"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div id="body"></div></section>
+<div id="cap" hidden></div>
+<noscript><p style="position:fixed;inset:40% 20px auto;text-align:center">This map needs JavaScript.</p></noscript>
+<div id="load"><div>Lighting the stars… <span id="bytes"></span></div></div>
+<script src="subjects.js"></script>
+<script src="metals.js"></script>
+<script src="search.js"></script>
+<script src="space.js"></script>
+<script src="app.js"></script>
+</body></html>
