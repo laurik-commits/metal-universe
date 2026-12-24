@@ -1,7 +1,10 @@
 // The 3D view: WebGL2 drawn directly, no library.
-const cv=document.getElementById('gl'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cv=document.getElementById('gl');
+// calm: the device asks for less motion and the visitor has not turned it on here; still: motion is off right now
+const quiet=matchMedia('(prefers-reduced-motion:reduce)').matches;let calm=quiet;try{if(localStorage.getItem('motion')==='on')calm=false}catch(e){}
+let still=calm;
 const cam={x:0,y:0,z:0,yaw:.5,pitch:.42,d:900,ox:0,oy:0};let goal={ox:0,oy:0};
-let W=1,H=1,dpr=Math.min(devicePixelRatio||1,2),vp=new Float32Array(16),vpOld=[],gl=null,fly=null,spin=still?0:.035,vel={yaw:0,pitch:0},lastTouch=0;
+let W=1,H=1,dpr=Math.min(devicePixelRatio||1,2),vp=new Float32Array(16),vpOld=[],gl=null,fly=null,spin=.035,vel={yaw:0,pitch:0},lastTouch=0;
 let year=2027,focusOn=0,focusT=0; // focusOn: 1 while a question or topic dims the rest
 const G={};
 const hash=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
@@ -28,7 +31,7 @@ function step(dt){
  clock+=dt*1000;
  if(fly){const k=Math.min(1,(clock-fly.t0)/fly.ms),e=k*k*k*(k*(k*6-15)+10);for(const q of['x','y','z','yaw'])cam[q]=fly.a[q]+(fly.b[q]-fly.a[q])*e;
   cam.d=fly.a.d*Math.pow(fly.b.d/fly.a.d,e)+Math.sin(Math.PI*e)*fly.hop;if(k>=1)fly=null}
- else{cam.yaw+=vel.yaw*dt+(clock-lastTouch>2500?spin*dt:0);cam.pitch+=vel.pitch*dt;const k=Math.exp(-dt*3.2);vel.yaw*=k;vel.pitch*=k}
+ else{cam.yaw+=vel.yaw*dt+(clock-lastTouch>2500&&!still?spin*dt:0);cam.pitch+=vel.pitch*dt;const k=Math.exp(-dt*3.2);vel.yaw*=k;vel.pitch*=k}
  cam.pitch=Math.max(-1.45,Math.min(1.45,cam.pitch));
  const s=still?1:1-Math.exp(-dt*5);cam.ox+=(goal.ox-cam.ox)*s;cam.oy+=(goal.oy-cam.oy)*s;focusT+=(focusOn-focusT)*s}
 

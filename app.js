@@ -4,7 +4,8 @@ const GOLD=[1,.72,.25],BLUE=[.25,.58,1];
 // gal: the galaxy we are inside; topic, res (a question), cmp (two metals), sel (a star) are what the card shows
 let gal=null,topic=null,res=null,cmp=null,sel=null,D=null,route=null,routes=[],near=[],tops=[],hist=[],playing=false,asked=0,intro=false,tour=null;
 const EX=['Titanium vs 316L','Hydrogen','Green laser','Aluminium vs copper','Hot cracking','Powder reuse titanium'];
-$('chips').innerHTML=EX.map(e=>`<button type="button">${esc(e)}</button>`).join('');$('chips').insertAdjacentHTML('afterbegin','<button type="button" id="tour">Take a tour</button>');
+$('chips').innerHTML=EX.map(e=>`<button type="button">${esc(e)}</button>`).join('');$('chips').insertAdjacentHTML('afterbegin','<button type="button" id="tour">Take a tour</button>'+(quiet?'<button type="button" id="motion"></button>':''));
+const motion=()=>{if(quiet)$('motion').textContent=calm?'Turn motion on':'Turn motion off'};motion();
 
 // far enough to see all galaxies, whether the screen is tall or wide
 const far=()=>Math.max(home.h/(W/H)*.92,home.v*1.25)/Math.tan(.44)+home.h*.25;
@@ -45,15 +46,15 @@ window.__tick=tick;window.__st=()=>({gal,sel,route,routes,res,cmp,lod,tops});
 // a flight past five galaxies that ends at the most cited star and everything that cites it
 const cap=$('cap');
 function say(a,b){cap.hidden=false;cap.innerHTML=`<b>${esc(a)}</b><span>${esc(b)}</span>`;cap.style.animation='none';cap.offsetWidth;cap.style.animation=''}
-function startTour(){clear();hide();setGal(null);relight();skip();document.body.classList.add('touring');
+function startTour(){still=false;clear();hide();setGal(null);relight();skip();document.body.classList.add('touring');
  const share=(g,k)=>{let a=0;for(const s of S)if(s.g===g&&has(s,k))a++;return a},k=n=>SUBJ.findIndex(x=>x[0]===n),pc=(g,n)=>Math.round(share(g,k(n))/GN[g]*100);
  const best=S.findIndex(s=>s.nd===S.reduce((m,x)=>Math.max(m,x.nd),0));
  tour={n:-1,t:0,l:[[1,'Ti-6Al-4V',`${nf(GN[1])} articles, ${pc(1,'Implants and bone')}% mention implants, bone or scaffolds`],[5,'Aluminium',`${nf(GN[5])} articles, ${pc(5,'Hot cracking')}% deal with cracking`],[4,'Nickel superalloys',`${nf(GN[4])} articles, ${pc(4,'Turbines')}% mention turbines`],[2,'316L stainless steel',`${nf(GN[2])} articles, ${pc(2,'Corrosion')}% mention corrosion`],[7,'High-entropy alloys',`${nf(GN[7])} articles, ${nf(S.filter(s=>s.g===7&&s.y>=2024).length)} of them since 2024`]],best}}
 function tourStep(){if(clock<tour.t)return;tour.n++;const s=tour.l[tour.n];
  if(s){tour.t=clock+5200;const[g,a,b]=s;go(M.q[g],Math.min(fit(M.rad[g])*.62,M.rad[g]*2),still?0:2600,cam.yaw+1.1);say(a,b)}
  else if(tour.n===tour.l.length){tour.t=clock+9000;const i=tour.best;say(name(i)[0],`${S[i].y}. ${nf(S[i].nd)} articles on this map cite it`);pick(i,true,true)}
- else{endTour();clear();relight();go(home.c,far(),3200)}}
-function endTour(){if(!tour)return;tour=null;cap.hidden=true;document.body.classList.remove('touring')}
+ else{endTour();clear();relight();still=false;go(home.c,far(),3200);still=calm}}
+function endTour(){if(!tour)return;tour=null;still=calm;cap.hidden=true;document.body.classList.remove('touring')}
 function skip(){if(!intro)return;intro=false;document.body.classList.remove('touring');year=2027;play(false);yearUI()}
 // flying close to a galaxy opens it, flying away closes it
 function enter(){if(tour||intro||fly||res||cmp||sel!=null||topic!=null||frames%8)return;
@@ -246,7 +247,7 @@ function tap(x,y,r){if(!S.length||!gl)return;const n=numEls.find(e=>!e.hidden&&o
 cv.onkeydown=e=>{const k={ArrowLeft:()=>cam.yaw-=.12,ArrowRight:()=>cam.yaw+=.12,ArrowUp:()=>cam.pitch+=.1,ArrowDown:()=>cam.pitch-=.1,'+':()=>zoom(.85),'=':()=>zoom(.85),'-':()=>zoom(1.18)}[e.key];if(k){k();lastTouch=clock;e.preventDefault()}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)close()});
 $('ask').onsubmit=e=>{e.preventDefault();$('q').blur();ask($('q').value)};
-$('chips').onclick=e=>{const b=e.target.closest('button');if(b?.id==='tour'){if(S.length&&gl)startTour();return}if(b&&S.length){$('q').value=b.textContent;ask(b.textContent,true,undefined,null)}};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b?.id==='tour'){if(S.length&&gl)startTour();return}if(b?.id==='motion'){still=calm=!calm;vel.yaw=vel.pitch=0;try{localStorage.setItem('motion',calm?'off':'on')}catch(e){}motion();return}if(b&&S.length){$('q').value=b.textContent;ask(b.textContent,true,undefined,null)}};
 $('close').onclick=close;$('info').onclick=()=>S.length&&info();$('mini').onclick=()=>{$('panel').classList.toggle('min');shift()};
 $('home').onclick=()=>{if(!S.length)return;$('q').value='';clear();hide();setGal(null);relight();if(gl)go(home.c,far(),1700)};
 addEventListener('resize',()=>{size();shift();if(gl&&S.length)draw()});
