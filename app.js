@@ -4,7 +4,7 @@ const GOLD=[1,.72,.25],BLUE=[.25,.58,1];
 // gal: the galaxy we are inside; topic, res (a question), cmp (two metals), sel (a star) are what the card shows
 let gal=null,topic=null,res=null,cmp=null,sel=null,D=null,route=null,routes=[],near=[],tops=[],hist=[],playing=false,asked=0,intro=false,tour=null;
 const EX=['Titanium vs 316L','Hydrogen','Green laser','Aluminium vs copper','Hot cracking','Powder reuse titanium'];
-$('chips').innerHTML=EX.map(e=>`<button type="button">${esc(e)}</button>`).join('');$('chips').insertAdjacentHTML('afterbegin','<button type="button" id="tour">Take a tour</button>'+(quiet?'<button type="button" id="motion"></button>':''));
+$('chips').innerHTML=EX.map(e=>`<button type="button">${esc(e)}</button>`).join('');$('chips').insertAdjacentHTML('afterbegin','<button type="button" id="tour">Take a tour</button>'+(quiet?'<button type="button" id="motion"></button>':'')+'<button type="button" id="byname">Find an author</button>');
 const motion=()=>{if(quiet)$('motion').textContent=calm?'Turn motion on':'Turn motion off'};motion();
 
 // far enough to see all galaxies, whether the screen is tall or wide
@@ -169,21 +169,39 @@ function cmpSubject(k,move=true){cmp.k=k;relight();const l=cmpHits(),a=l.filter(
  panel(SUBJ[k][0],`<h2>${esc(SUBJ[k][0])}</h2>`+part(cmp.B,b)+part(cmp.A,a));wire()}
 
 // ---- questions
-async function ask(q,move=true,given,scope){q=q.trim();if(!q||!S.length)return;const u=given||understand(q);
+async function ask(q,move=true,given,scope,also){q=q.trim();if(!q||!S.length)return;const u=given||understand(q);let p=also||[];
+ if(!given){const my=++asked,byName=naming;nameMode(false);try{p=await findPeople(q)}catch(e){if(my===asked&&byName){clear();relight();panel(q,'<h2>The author list did not load</h2><p>Check the connection and try again.</p>');return}}
+  if(my!==asked)return;
+  // several words that all fit one name are a person, unless every one of them is a known metal or subject
+  if(byName||p.length&&queryWords(q).length>1&&(u.free.length||!u.subj.length&&!u.sets.length))return showPeople(q,p,undefined,move)}
  if(u.sets.length===2&&!u.free.length)return startCmp(u.sets[0],u.sets[1],u.subj);
  const my=++asked;if(scope===undefined)scope=gal;let r;try{r=await find(q,scope,u)}catch(e){if(my!==asked)return;clear();relight();panel(q,'<h2>The word list did not load</h2><p>Check the connection and ask again.</p>');return}
- if(my!==asked)return;const g=gal;clear();res=r;res.from=scope;if(!r.scope)setGal(null);else if(g!=null&&!r.scope.includes(g))setGal(null);relight();panelQ();if(gl&&move)r.list.length>1500&&r.scope?frameGal(r.scope):frame(r.list.map(x=>x[0]))}
-function panelQ(){const{list,u,scope,unknown,partial,from}=res,where=scope?(scope.length>1&&(scope.includes(1)||scope.includes(2))?gname(scope).toLowerCase():scope.map(g=>GAL[g][1]).join(', ')):'';let h='';
+ if(my!==asked)return;if(!given&&p.length&&!u.subj.length&&!u.sets.length&&articlesOf(p).length>=r.list.length)return showPeople(q,p,undefined,move);const g=gal;clear();res=r;res.from=scope;res.also=p;if(!r.scope)setGal(null);else if(g!=null&&!r.scope.includes(g))setGal(null);relight();panelQ();if(gl&&move)r.list.length>1500&&r.scope?frameGal(r.scope):frame(r.list.map(x=>x[0]))}
+// authors whose name fits the question; k is the one chosen, null for all of them together
+function showPeople(q,p,k=p.length===1||p[0]?.exact?0:null,move=true){clear();setGal(null);const l=articlesOf(k==null?p:[p[k]]);res={q,u:{subj:[],sets:[],free:[]},scope:null,unknown:[],partial:false,from:null,people:p,k,list:l.map(i=>[i,0])};relight();panelA();if(gl&&move&&l.length)frame(l)}
+const alsoBtn=()=>res.also?.length?`<button class="act" id="also">Authors named “${esc(res.q)}”</button>`:'';
+function panelA(){const{q,people:p,k,list}=res,l=list.map(x=>x[0]),words=`<button class="act" id="astext">Search titles and abstracts for “${esc(q)}”</button>`;
+ if(!p.length){panel('Author',`<h2>No author found for “${esc(q)}”</h2><p>Try the surname alone, or another spelling. The map holds articles on 3D printing of metals only.</p>${words}`);wireA();return}
+ const total=p.length,one=k!=null;let h=`<h2>${one?esc(p[k].n):`${nf(total)} authors match “${esc(q)}”`}</h2><p>${nf(l.length)} article${l.length===1?'':'s'} here, as first author or co-author.</p>`;
+ if(l.length>4)h+=years(l,[.9,.88,.8]);
+ if(one&&total>1)h+=`<button class="act" id="allp">All ${nf(total)} authors matching “${esc(q)}”</button>`;
+ if(!one)h+=`<h3>Choose an author</h3>`+p.slice(0,40).map((x,n)=>`<button class="top" data-p="${n}"><span>${esc(x.n)}</span><small>${nf(x.a.length)}</small></button>`).join('')+(total>40?'<p class="mut" style="margin-top:8px">The first 40 are listed. Add a first name to narrow it down.</p>':'');
+ h+=`<h3>${l.length>60?'60 most cited articles':'Articles'}</h3>`+l.slice(0,60).map((i,n)=>artRow(i,n+1)).join('')+`<p class="mut" style="margin-top:12px">Names come from OpenAlex. People with the same name are counted together, and one person can appear under several spellings.</p>`+words;
+ panel('Author',h);wireA()}
+function wireA(){wire();const r=res;$('body').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>showPeople(r.q,r.people,+b.dataset.p));if($('allp'))$('allp').onclick=()=>showPeople(r.q,r.people,null);$('astext').onclick=()=>ask(r.q,true,understand(r.q),null,r.people)}
+// the "Find an author" button: the next question is read as a name
+let naming=false;const PH=$('q').placeholder,nameMode=on=>{naming=on;$('q').placeholder=on?'Author’s surname or full name':PH};
+function panelQ(){if(res.people)return panelA();const{list,u,scope,unknown,partial,from}=res,where=scope?(scope.length>1&&(scope.includes(1)||scope.includes(2))?gname(scope).toLowerCase():scope.map(g=>GAL[g][1]).join(', ')):'';let h='';
  const wide=from!=null&&!u.sets.length?`<button class="act" id="wide">Search all galaxies</button>`:'';
- if(!list.length){panel(res.q,`<h2>No star matches this question${where?' for '+esc(where):''}</h2>${unknown.length?`<p>Not found in any title or abstract: ${esc(unknown.join(', '))}.</p>`:''}<p>Try a metal, a property or a process word, such as fatigue, porosity or green laser.</p>${wide}`);wireQ();return}
+ if(!list.length){panel(res.q,`<h2>No star matches this question${where?' for '+esc(where):''}</h2>${unknown.length?`<p>Not found in any title or abstract: ${esc(unknown.join(', '))}.</p>`:''}<p>Try a metal, a property or a process word, such as fatigue, porosity or green laser.</p>${wide}${alsoBtn()}`);wireQ();return}
  h+=`<h2>${nf(list.length)} articles${where?' on '+esc(where):''}</h2>`;
  const seen=[...u.subj.map(k=>SUBJ[k][0]),...u.free.filter(w=>!unknown.includes(w))];if(seen.length||unknown.length)h+=`<p class="mut">${seen.length?`Looked for: ${esc(seen.join(', '))}.`:''}${unknown.length?` Not found anywhere: ${esc(unknown.join(', '))}.`:''}${partial?' No article matches everything, so these match most of it.':''}</p>`;
  h+=years(list.map(x=>x[0]),scope?GAL[scope[0]][2]:[.9,.88,.8]);
  if(!scope||scope.length>1){const n={};list.forEach(([i])=>n[S[i].g]=(n[S[i].g]||0)+1);const e=Object.entries(n).map(([g,c])=>[+g,c,c/GN[g]]).sort((a,b)=>b[2]-a[2]),mx=e[0][2];
   h+=`<h3>Share of each galaxy</h3>`+e.map(([g,c,s])=>`<button class="row" data-g="${g}"><b>${esc(GAL[g][1])}</b><small>${nf(c)} articles, ${s*100<1?(s*100).toFixed(1):Math.round(s*100)}% of the galaxy</small><span class="duo"><i style="width:${s/mx*100}%;background:${hex(GAL[g][2])}"></i></span></button>`).join('')}
- h+=wide;
+ h+=wide+alsoBtn();
  h+=`<h3>Closest matches</h3>`+list.slice(0,30).map((x,n)=>artRow(x[0],n+1)).join('');panel(res.q,h);wireQ()}
-function wireQ(){wire();$('body').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=+b.dataset.g,r=res;ask(r.q,true,{...r.u,sets:[[g]]})});
+function wireQ(){wire();if($('also'))$('also').onclick=()=>showPeople(res.q,res.also);$('body').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=+b.dataset.g,r=res;ask(r.q,true,{...r.u,sets:[[g]]})});
  if($('wide'))$('wide').onclick=()=>ask(res.q,true,undefined,null)}
 
 // ---- one star
@@ -205,7 +223,7 @@ function links(t,l,n,id,c){return l.length?`<h3 id="${id}" style="color:${hex(c)
 function info(){clear();relight();panel('How to read this map',`<h2>Every metal is a galaxy, every star an article</h2>
 <p>${nf(M.n)} articles on 3D printing of metals. Tap a galaxy, or pinch until you are inside it, and its subjects and titles appear. Drag to turn, move two fingers to slide.</p>
 <p>Inside a galaxy, close stars use similar words in title and abstract. Star size follows the number of citations from all literature. The axes have no meaning, and the flat, twisted shape is only for looks.</p>
-<p>Ask a question in Estonian or English. Name two metals, such as “titanium vs 316L”, to see what has been studied for one but rarely for the other.</p>
+<p>Ask a question in Estonian or English. Name two metals, such as “titanium vs 316L”, to see what has been studied for one but rarely for the other. Type an author’s name to light up their articles, co-authored ones included.</p>
 <h3>Lines</h3><p>Lines from an opened star are real citations. Light runs from the citing article to the cited one: gold lines lead to what the star cites, blue lines come from articles that cite it. The faint arcs between galaxies join the metals that cite each other most for their size. ${Math.round(M.cross*100)}% of all ${nf(M.edges)} citations here cross from one galaxy to another.</p>
 <h3>Colours inside a galaxy</h3>${[['straw','Strength, fatigue, toughness, creep'],['copper','Process, pores, powder, surface'],['violet','Structure, lattices, mixtures, joining'],['blue','Corrosion, hydrogen, wear'],['steel','Everything else']].map(c=>`<p class="key"><span><i style="background:${hex(FAM[c[0]])}"></i>${c[1]}</span></p>`).join('')}
 <h3>How far to trust it</h3><p>Articles were chosen and sorted by word rules. In 100 random articles checked by title, 3 were not about metal printing and 2 sat in the wrong galaxy; the rules were adjusted afterwards. An AI (Claude) did that check; no person has checked the map. An article on several metals sits in the galaxy of the one named first. In an earlier check of the same subject rules on 316L, 7 of 50 subjects were clearly wrong.</p>
@@ -247,9 +265,9 @@ function tap(x,y,r){if(!S.length||!gl)return;const n=numEls.find(e=>!e.hidden&&o
 cv.onkeydown=e=>{const k={ArrowLeft:()=>cam.yaw-=.12,ArrowRight:()=>cam.yaw+=.12,ArrowUp:()=>cam.pitch+=.1,ArrowDown:()=>cam.pitch-=.1,'+':()=>zoom(.85),'=':()=>zoom(.85),'-':()=>zoom(1.18)}[e.key];if(k){k();lastTouch=clock;e.preventDefault()}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)close()});
 $('ask').onsubmit=e=>{e.preventDefault();$('q').blur();ask($('q').value)};
-$('chips').onclick=e=>{const b=e.target.closest('button');if(b?.id==='tour'){if(S.length&&gl)startTour();return}if(b?.id==='motion'){still=calm=!calm;vel.yaw=vel.pitch=0;try{localStorage.setItem('motion',calm?'off':'on')}catch(e){}motion();return}if(b&&S.length){$('q').value=b.textContent;ask(b.textContent,true,undefined,null)}};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b?.id==='tour'){if(S.length&&gl)startTour();return}if(b?.id==='motion'){still=calm=!calm;vel.yaw=vel.pitch=0;try{localStorage.setItem('motion',calm?'off':'on')}catch(e){}motion();return}if(b?.id==='byname'){nameMode(true);$('q').value='';$('q').focus();return}if(b&&S.length){nameMode(false);$('q').value=b.textContent;ask(b.textContent,true,undefined,null)}};
 $('close').onclick=close;$('info').onclick=()=>S.length&&info();$('mini').onclick=()=>{$('panel').classList.toggle('min');shift()};
-$('home').onclick=()=>{if(!S.length)return;$('q').value='';clear();hide();setGal(null);relight();if(gl)go(home.c,far(),1700)};
+$('home').onclick=()=>{if(!S.length)return;nameMode(false);$('q').value='';clear();hide();setGal(null);relight();if(gl)go(home.c,far(),1700)};
 addEventListener('resize',()=>{size();shift();if(gl&&S.length)draw()});
 shift();$('yr').style.setProperty('--f','100%');
 boot().catch(e=>{$('load').textContent='The articles could not be loaded. Please reload the page.';console.error(e)});
